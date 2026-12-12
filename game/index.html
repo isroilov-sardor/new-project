@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Arena Brawlers</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#101234;color:#fff;font-family:system-ui,sans-serif;user-select:none;touch-action:none}
+canvas#game{position:fixed;inset:0;width:100%;height:100%}
+.panel{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#2b2e6bcc,#0a0b24ee);z-index:5}
+.card{background:#1d2060;border:3px solid #ffcc33;border-radius:18px;padding:22px 28px;width:min(440px,92vw);max-height:92vh;overflow:auto}
+h1{margin:0 0 6px;font-size:2rem;color:#ffcc33;text-shadow:0 3px 0 #a56b00}
+label{display:block;margin:10px 0 4px;font-size:.85rem;opacity:.85}
+input,select{width:100%;padding:9px;border-radius:8px;border:0;font-size:1rem}
+button{background:#ffcc33;border:0;border-bottom:4px solid #b88a00;border-radius:10px;padding:10px 16px;font-weight:800;font-size:1rem;cursor:pointer;color:#222;margin:6px 4px 0 0}
+button.alt{background:#7b80e8;border-color:#4a4fb0;color:#fff}
+button:active{transform:translateY(2px)}
+#hud{position:fixed;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;pointer-events:none;z-index:3;font-weight:700;text-shadow:0 2px 0 #000a}
+#hpbar{width:200px;height:16px;background:#000a;border-radius:8px;overflow:hidden;border:2px solid #fff}
+#hp{height:100%;background:#4cd964;width:100%}
+#msg{position:fixed;top:30%;width:100%;text-align:center;font-size:2.4rem;font-weight:900;color:#ffcc33;text-shadow:0 4px 0 #000;z-index:3;pointer-events:none}
+#note{font-size:.8rem;opacity:.8;margin-top:8px}
+#board{font-size:.9rem;margin:8px 0;padding-left:20px}
+.hidden{display:none!important}
+#stickL,#stickR{position:fixed;bottom:20px;width:130px;height:130px;border-radius:50%;background:#fff2;border:3px solid #fff5;z-index:4}
+#stickL{left:20px}#stickR{right:20px}
+#stickL i,#stickR i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#fffa}
+</style></head><body>
+<canvas id="game"></canvas>
+<div id="hud" class="hidden"><div><div id="hpbar"><div id="hp"></div></div><div id="lvl"></div></div><div id="score"></div></div>
+<div id="msg"></div>
+<div id="stickL" class="hidden"><i></i></div><div id="stickR" class="hidden"><i></i></div>
+
+<div id="menu" class="panel"><div class="card">
+ <h1>⚔️ Arena Brawlers</h1>
+ <div style="opacity:.8">2.5D action arena · 10 levels · boss fights</div>
+ <div id="auth">
+  <label>Account (cloud saves &amp; leaderboard)</label>
+  <input id="email" type="email" placeholder="email"><input id="pw" type="password" placeholder="password" style="margin-top:6px">
+  <button id="signin" class="alt">Sign in</button><button id="signup" class="alt">Sign up</button>
+  <button id="signout" class="alt hidden">Sign out</button>
+  <div id="authmsg" id="note"></div>
+ </div>
+ <label>Hero name</label><input id="cname" value="Hero" maxlength="12">
+ <label>Class</label>
+ <select id="ccls"><option value="ranger">Ranger – fast bow</option><option value="knight">Knight – sword spin</option><option value="mage">Mage – piercing orbs</option></select>
+ <label>Color</label><input id="ccolor" type="color" value="#4aa8ff">
+ <label>Hat</label><select id="chat"><option>none</option><option>cone</option><option>crown</option><option>horns</option></select>
+ <label>Custom avatar image (made in Canva — shown on your head badge)</label><input id="cfile" type="file" accept="image/*">
+ <button id="play">▶ Play</button><button id="save" class="alt">💾 Save hero</button>
+ <div>🏆 Leaderboard<ol id="board"></ol></div>
+ <div id="note">Move: WASD · Aim: mouse · Shoot: click/hold · Dash: Space. Mobile: left stick moves, right stick aims &amp; shoots.</div>
+ <div id="status" id="note"></div>
+</div></div>
+<script type="module" src="/src/main.js"></script>
+</body></html>
