@@ -512,19 +512,19 @@ function toMenu() {
 const bar = (v, max) => `<div class="bar"><i style="width:${Math.min(100, v / max * 100)}%"></i></div>`;
 async function renderMenu() {
   const c = $('mcard'); questsFresh();
-  const head = `<div class="topbar"><h1>⚔️ Arena Brawlers</h1></div>
+  const head = `<img class="logo-img" src="./art/logo.jpg" alt="Arena Brawlers">
   <div class="topbar"><span>🪙 ${profile.coins}</span><span>🏆 ${league()} · ${totalTrophies()}</span><button class="alt" data-act="sound" style="margin:0">${soundOn ? '🔊' : '🔇'}</button></div>
   <div class="tabs">${[['play', '▶ Play'], ['brawlers', '🦸 Brawlers'], ['locker', '👕 Locker'], ['profile', '👤 Profile']].map(([k, n]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
   let body = '';
   if (tab === 'play') {
     const sel = BR[profile.sel];
-    body = `<div class="item"><div class="meta"><b>${sel.name}</b> · ${sel.role}<br>Super: ${sel.sup}</div></div>
+    body = `<div class="item sel"><img class="portrait" src="./art/${sel.id}.jpg" alt="${sel.name}" onerror="this.style.display='none'"><div class="meta"><b>${sel.name}</b> · ${sel.role}<br>Super: ${sel.sup}</div></div>
     <h3>Campaign</h3><div class="grid">${Array.from({ length: MAXLEVEL }, (_, i) => { const n = i + 1, ok = n === 1 || profile.stars[n - 1] > 0, s = profile.stars[n] || 0; return `<button class="lv ${ok ? '' : 'alt'}" ${ok ? '' : 'disabled'} data-lvl="${n}">${ok ? n : '🔒'}<small>${'⭐'.repeat(s) || '&nbsp;'}</small></button>`; }).join('')}</div>
     <h3>Survival</h3><div class="note">Endless waves with a shrinking storm. Best wave: ${profile.bestWave}</div><button data-act="survival" class="good">▶ Start Survival</button>
     <div class="note">Earn ⭐ stars (clear · HP ≥ 50% · beat par time), coins, and trophies. Pick an upgrade after every level.</div>`;
   } else if (tab === 'brawlers') {
     body = BRAWLERS.map(b0 => { const b = BR[b0.id], own = profile.owned.includes(b.id), pw = profile.power[b.id] || 1, up = 60 * pw;
-      return `<div class="item ${profile.sel === b.id ? 'sel' : ''}"><div class="meta"><b>${b.name}</b> · ${b.role} · Power ${pw}/10 · 🏆 ${profile.trophies[b.id] || 0}<br>${b.desc}<br>⭐ ${b.sup}: ${b.supd}${bar(b.hp, 180)}${bar(b.dmg * (b.pellets || 1), 40)}${bar(b.speed, 11)}</div>
+      return `<div class="item ${profile.sel === b.id ? 'sel' : ''}"><img class="portrait" src="./art/${b.id}.jpg" alt="${b.name}" onerror="this.style.display='none'"><div class="meta"><b>${b.name}</b> · ${b.role} · Power ${pw}/10 · 🏆 ${profile.trophies[b.id] || 0}<br>${b.desc}<br>⭐ ${b.sup}: ${b.supd}${bar(b.hp, 180)}${bar(b.dmg * (b.pellets || 1), 40)}${bar(b.speed, 11)}</div>
       <div>${own ? `<button data-sel="${b.id}" class="good">${profile.sel === b.id ? 'Selected' : 'Select'}</button><button data-up="${b.id}" class="alt" ${pw >= 10 || profile.coins < up ? 'disabled' : ''}>⬆ ${pw >= 10 ? 'MAX' : up + '🪙'}</button>` : `<button data-buy="${b.id}" ${profile.coins < b.cost ? 'disabled' : ''}>Buy ${b.cost}🪙</button>`}</div></div>`; }).join('');
   } else if (tab === 'locker') {
     body = SKINS.map(s0 => { const s = SK[s0.id], own = profile.skins.includes(s.id);
