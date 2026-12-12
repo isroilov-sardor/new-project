@@ -47,9 +47,9 @@ let shake = 0;
 // ---------- Characters (procedural 3D) ----------
 const HATS = {
   none: () => null,
-  cone: () => { const m = new THREE.Mesh(new THREE.ConeGeometry(.35, .7, 8), mat(0xff5e7e)); m.position.y = 2.25; return m; },
-  crown: () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(.35, .3, .3, 6), mat(0xffcc33, { metalness: .6 })); m.position.y = 2.0; return m; },
-  horns: () => { const g = new THREE.Group(); for (const s of [-1, 1]) { const h = new THREE.Mesh(new THREE.ConeGeometry(.12, .5, 6), mat(0xeeeeee)); h.position.set(s * .35, 2.05, 0); h.rotation.z = -s * .4; g.add(h); } return g; }
+  cone: () => { const m = new THREE.Mesh(new THREE.ConeGeometry(.35, .7, 8), mat(0xff5e7e)); m.position.y = 2.5; return m; },
+  crown: () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(.35, .3, .3, 6), mat(0xffcc33, { metalness: .6 })); m.position.y = 2.3; return m; },
+  horns: () => { const g = new THREE.Group(); for (const s of [-1, 1]) { const h = new THREE.Mesh(new THREE.ConeGeometry(.12, .5, 6), mat(0xeeeeee)); h.position.set(s * .33, 2.35, 0); h.rotation.z = -s * .4; g.add(h); } return g; }
 };
 const loader = new THREE.TextureLoader(); loader.setCrossOrigin('anonymous');
 function makeCharacter(opt) {
@@ -68,7 +68,7 @@ function makeCharacter(opt) {
   const w = new THREE.Group();
   if (opt.cls === 'knight') { const bl = box(.12, .12, 1.4, 0xdddddd); bl.position.z = .8; w.add(bl); const hl = box(.4, .1, .1, 0x884400); hl.position.z = .1; w.add(hl); }
   else if (opt.cls === 'mage') { const st = box(.1, .1, 1.5, 0x774400); st.position.z = .6; w.add(st); const o = new THREE.Mesh(new THREE.SphereGeometry(.2, 12, 12), mat(0x66ffff, { emissive: 0x2299ff })); o.position.z = 1.4; w.add(o); }
-  else { const bw = new THREE.Mesh(new THREE.TorusGeometry(.5, .05, 6, 16, Math.PI), mat(0x8a5a12)); bw.rotation.set(0, Math.PI / 2, Math.PI / 2); bw.position.z = .5; w.add(bw); }
+  else { const bw = new THREE.Mesh(new THREE.TorusGeometry(.5, .05, 6, 16, Math.PI), mat(0x8a5a12)); bw.rotation.set(0, Math.PI / 2, Math.PI / 2); bw.position.z = .3; w.add(bw); }
   w.position.set(.6, 1.1, .2); g.add(w); g.userData.weapon = w;
   return g;
 }
@@ -192,7 +192,7 @@ async function finish(win) {
   state = 'over'; if (!win) banner('💀 Defeated');
   if (user && S.online) { try { await S.submitScore(user, hero.name, level, score); } catch (e) { console.warn(e); } }
   else { const l = JSON.parse(localStorage.getItem('ab_scores') || '[]'); l.push({ name: hero.name, level, score }); l.sort((a, b) => b.score - a.score); localStorage.setItem('ab_scores', JSON.stringify(l.slice(0, 10))); }
-  setTimeout(() => { $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); $('stickL').classList.add('hidden'); $('stickR').classList.add('hidden'); $('msg').textContent = ''; state = 'menu'; refreshBoard(); }, 2500);
+  setTimeout(() => { $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); $('stickL').classList.add('hidden'); $('stickR').classList.add('hidden'); $('msg').textContent = ''; state = 'menu'; for (const e of enemies) scene.remove(e.mesh); enemies = []; for (const b of bullets) scene.remove(b.mesh); bullets = []; for (const k of pickups) scene.remove(k.m); pickups.length = 0; if (player && player.mesh) scene.remove(player.mesh); buildArena(3); showMenuHero(); refreshBoard(); }, 2500);
 }
 
 // ---------- Update loop ----------
