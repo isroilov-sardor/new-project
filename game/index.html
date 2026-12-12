@@ -1,60 +1,74 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>"><title>Arena Brawlers</title><link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
+<title>Arena Brawlers</title>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#101234;color:#fff;font-family:'Lilita One',system-ui,sans-serif;user-select:none;touch-action:none}
 canvas#game{position:fixed;inset:0;width:100%;height:100%}
-.panel{position:fixed;inset:0;display:flex;align-items:center;justify-content:flex-start;padding-left:5vw;background:linear-gradient(90deg,#0a0b24ee 0%,#0a0b2499 45%,transparent 80%);z-index:5}
-.card{background:#1d2060d9;backdrop-filter:blur(8px);box-shadow:0 0 40px #ffcc3355;border:3px solid #ffcc33;border-radius:18px;padding:22px 28px;width:min(440px,92vw);max-height:92vh;overflow:auto}
-h1{margin:0 0 6px;font-size:2.6rem;animation:pulse 2s infinite alternate;color:#ffcc33;text-shadow:0 3px 0 #a56b00}
-input[type=color]{height:42px;padding:2px;cursor:pointer}
-label{display:block;margin:10px 0 4px;font-size:.85rem;opacity:.85}
-input,select{width:100%;padding:9px;border-radius:8px;border:0;font-size:1rem}
-button{background:#ffcc33;border:0;border-bottom:4px solid #b88a00;border-radius:10px;padding:10px 16px;font-weight:800;font-size:1rem;cursor:pointer;color:#222;margin:6px 4px 0 0}
+.panel{position:fixed;inset:0;display:flex;align-items:center;justify-content:flex-start;padding-left:4vw;background:linear-gradient(90deg,#0a0b24ee 0%,#0a0b2499 50%,transparent 85%);z-index:5}
+.panel.center{justify-content:center;padding:0;background:#000a}
+.card{background:#1d2060d9;backdrop-filter:blur(8px);box-shadow:0 0 40px #ffcc3355;border:3px solid #ffcc33;border-radius:18px;padding:16px 20px;width:min(520px,94vw);max-height:94vh;overflow:auto}
+h1{margin:0;font-size:2.3rem;color:#ffcc33;text-shadow:0 3px 0 #a56b00;animation:pulse 2s infinite alternate}
+h3{margin:10px 0 6px;color:#ffcc33}
+@keyframes pulse{to{transform:scale(1.03);text-shadow:0 3px 0 #a56b00,0 0 25px #ffcc33}}
+label{display:block;margin:8px 0 3px;font-size:.85rem;opacity:.85}
+input,select{width:100%;padding:8px;border-radius:8px;border:0;font-size:1rem;font-family:inherit}
+input[type=color]{height:38px;padding:2px;cursor:pointer}
+button{font-family:inherit;background:#ffcc33;border:0;border-bottom:4px solid #b88a00;border-radius:10px;padding:8px 14px;font-weight:800;font-size:1rem;cursor:pointer;color:#222;margin:4px 4px 0 0}
 button.alt{background:#7b80e8;border-color:#4a4fb0;color:#fff}
+button.good{background:#4cd964;border-color:#2a9a40}
+button:disabled{opacity:.45;cursor:not-allowed}
 button:active{transform:translateY(2px)}
-#hud{position:fixed;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;pointer-events:none;z-index:3;font-weight:700;text-shadow:0 2px 0 #000a}
-#hpbar{width:200px;height:16px;background:#000a;border-radius:8px;overflow:hidden;border:2px solid #fff}
-#hp{height:100%;background:#4cd964;width:100%}
-#msg{position:fixed;top:30%;width:100%;text-align:center;font-size:2.4rem;font-weight:900;color:#ffcc33;text-shadow:0 4px 0 #000;z-index:3;pointer-events:none}
-#note{font-size:.8rem;opacity:.8;margin-top:8px}
-#board{font-size:.9rem;margin:8px 0;padding-left:20px}
-.hidden{display:none!important}
+#bigplay{font-size:1.4rem;padding:12px 30px;background:linear-gradient(#ffdd55,#ff9900);width:100%}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0;font-size:1.05rem}
+.tabs{display:flex;gap:4px;margin:8px 0}.tabs button{flex:1;margin:0;padding:8px 4px;background:#2c3080;color:#fff;border-color:#1a1d55}.tabs button.on{background:#ffcc33;color:#222;border-color:#b88a00}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.lv{padding:8px 0;text-align:center;margin:0}.lv small{display:block;font-size:.7rem;text-shadow:0 0 3px #000,0 0 3px #000}.lv:not(.alt){background:#3a8f4f;border-color:#256b37;color:#fff}
+.item{display:flex;gap:10px;align-items:center;background:#0006;border-radius:12px;padding:8px;margin:6px 0;border:2px solid transparent}
+.item.sel{border-color:#ffcc33}.item .sw{width:38px;height:38px;border-radius:10px;flex:none;border:2px solid #fff6}
+.item .meta{flex:1;font-size:.85rem}.item .meta b{font-size:1rem}
+.bar{height:6px;background:#0008;border-radius:4px;margin:2px 0;overflow:hidden}.bar i{display:block;height:100%;background:#4cd964}
+.legendary{color:#ffc928}.epic{color:#c77dff}.rare{color:#6cc0ff}.common{color:#ccc}
+.q{display:flex;justify-content:space-between;font-size:.9rem;margin:3px 0}
+ol{margin:4px 0;padding-left:22px;font-size:.9rem}
+#note,.note{font-size:.78rem;opacity:.75;margin-top:6px}
+#hud{position:fixed;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;pointer-events:none;z-index:3;text-shadow:0 2px 0 #000a}
+.bars{width:min(230px,45vw)}.hb{height:15px;background:#000a;border-radius:8px;overflow:hidden;border:2px solid #fff;margin-bottom:3px}.hb.s{height:11px}.hb i{display:block;height:100%;width:100%}
+#hp{background:#4cd964}#sup{background:linear-gradient(90deg,#ffb300,#ffee55);width:0}#elx{background:#b04cff}
+#sup.full{animation:blink .5s infinite alternate}@keyframes blink{to{filter:brightness(1.8)}}
+#mid{text-align:center;font-size:1.1rem}#right{text-align:right;font-size:1.1rem}
+#spells{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:3;pointer-events:none}
+#spells span{background:#000a;border:2px solid #fff6;border-radius:10px;padding:4px 8px;font-size:.9rem}
+#spells span.rdy{border-color:#ffcc33}
+#msg{position:fixed;top:28%;width:100%;text-align:center;font-size:2.4rem;color:#ffcc33;text-shadow:0 4px 0 #000;z-index:3;pointer-events:none;animation:pop .4s}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+.dn{position:fixed;z-index:3;pointer-events:none;font-size:1.1rem;color:#fff;text-shadow:0 2px 0 #000;animation:up .8s forwards;transform:translate(-50%,-50%)}
+.dn.crit{color:#ffdd33;font-size:1.5rem}.dn.heal{color:#6bff8a}.dn.me{color:#ff5566}
+@keyframes up{to{transform:translate(-50%,-190%);opacity:0}}
+#tb{position:fixed;right:12px;bottom:160px;display:flex;flex-direction:column;gap:8px;z-index:4}
+#tb button{width:56px;height:56px;border-radius:50%;font-size:1.3rem;padding:0;margin:0}
 #stickL,#stickR{position:fixed;bottom:20px;width:130px;height:130px;border-radius:50%;background:#fff2;border:3px solid #fff5;z-index:4}
 #stickL{left:20px}#stickR{right:20px}
 #stickL i,#stickR i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#fffa}
-@keyframes pulse{to{transform:scale(1.04);text-shadow:0 3px 0 #a56b00,0 0 25px #ffcc33}}
-button{font-family:inherit;letter-spacing:.5px}#play{font-size:1.4rem;padding:12px 28px;background:linear-gradient(#ffdd55,#ff9900)}
-#msg{animation:pop .4s}@keyframes pop{from{transform:scale(.4);opacity:0}}
+.hidden{display:none!important}
+.perk{display:block;width:100%;text-align:left;margin:8px 0;padding:12px;font-size:1.05rem}.perk small{display:block;font-weight:400;opacity:.8}
+.stars{font-size:2rem;letter-spacing:6px}
 @media(max-width:700px){.panel{justify-content:center;padding:0}}
 </style></head><body>
 <canvas id="game"></canvas>
-<div id="hud" class="hidden"><div><div id="hpbar"><div id="hp"></div></div><div id="lvl"></div></div><div id="score"></div></div>
+<div id="hud" class="hidden">
+ <div class="bars"><div class="hb"><i id="hp"></i></div><div class="hb s"><i id="sup"></i></div><div class="hb s"><i id="elx"></i></div><div id="supl" style="font-size:.75rem">Q: Super · E: Turret · Space: Dash</div></div>
+ <div id="mid"><div id="lvl"></div><div id="tm"></div></div>
+ <div id="right"><div id="score"></div><div id="coins"></div></div>
+</div>
+<div id="spells" class="hidden"></div>
 <div id="msg"></div>
 <div id="stickL" class="hidden"><i></i></div><div id="stickR" class="hidden"><i></i></div>
-
-<div id="menu" class="panel"><div class="card">
- <h1>⚔️ Arena Brawlers</h1>
- <div style="opacity:.8">2.5D action arena · 10 levels · 4 enemy types · bosses · power-ups</div>
- <div id="auth">
-  <label>Account (cloud saves &amp; leaderboard)</label>
-  <input id="email" type="email" placeholder="email"><input id="pw" type="password" placeholder="password" style="margin-top:6px">
-  <button id="signin" class="alt">Sign in</button><button id="signup" class="alt">Sign up</button>
-  <button id="signout" class="alt hidden">Sign out</button>
-  <div id="authmsg" id="note"></div>
- </div>
- <label>Hero name</label><input id="cname" value="Hero" maxlength="12">
- <label>Class</label>
- <select id="ccls"><option value="ranger">Ranger – fast bow</option><option value="knight">Knight – sword spin</option><option value="mage">Mage – piercing orbs</option></select>
- <label>Color</label><input id="ccolor" type="color" value="#4aa8ff">
- <label>Hat</label><select id="chat"><option>none</option><option>cone</option><option>crown</option><option>horns</option></select>
- <label>Custom avatar image (made in Canva — shown on your head badge)</label><input id="cfile" type="file" accept="image/*">
- <button id="play">▶ Play</button><button id="save" class="alt">💾 Save hero</button>
- <div>🏆 Leaderboard<ol id="board"></ol></div>
- <div id="note">Move: WASD · Aim: mouse · Shoot: click/hold · Dash: Space. Mobile: left stick moves, right stick aims &amp; shoots.</div>
- <div id="status" id="note"></div>
-</div></div>
+<div id="tb" class="hidden"><button data-k="q">🌟</button><button data-k=" ">💨</button><button data-k="e">🗼</button><button data-k="1">😡</button><button data-k="2">❄️</button><button data-k="3">💚</button></div>
+<div id="menu" class="panel"><div class="card" id="mcard"></div></div>
+<div id="overlay" class="panel center hidden"><div class="card" id="ocard"></div></div>
 <script type="module" src="/src/main.js"></script>
 </body></html>
