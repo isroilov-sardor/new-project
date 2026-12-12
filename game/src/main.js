@@ -25,6 +25,25 @@ const ARENA = 20; // half-size
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .6, ...o });
 function box(w, h, d, c) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.castShadow = true; m.receiveShadow = true; return m; }
 
+// ---------- Sound (WebAudio, no files needed) ----------
+let ac = null;
+function sfx(type) {
+  try {
+    ac ||= new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    const P = { shoot: [520, 180, .08, 'square', .05], hit: [220, 80, .1, 'sawtooth', .06], kill: [400, 800, .18, 'triangle', .08], hurt: [150, 60, .25, 'sawtooth', .1], pick: [600, 1200, .2, 'sine', .1], boss: [90, 40, .6, 'sawtooth', .12], win: [500, 1000, .6, 'triangle', .1] }[type];
+    o.type = P[3]; o.frequency.setValueAtTime(P[0], t); o.frequency.exponentialRampToValueAtTime(P[1], t + P[2]);
+    g.gain.setValueAtTime(P[4], t); g.gain.exponentialRampToValueAtTime(.001, t + P[2]);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + P[2]);
+  } catch { }
+}
+let shake = 0;
+
+// ---------- Starfield + glow decor ----------
+{ const n = 400, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = (Math.random() - .5) * 160; a[i * 3 + 1] = 10 + Math.random() * 40; a[i * 3 + 2] = (Math.random() - .5) * 160 - 20; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: .35, transparent: true, opacity: .8 }))); }
+
 // ---------- Characters (procedural 3D) ----------
 const HATS = {
   none: () => null,
@@ -90,6 +109,7 @@ const CLASSES = {
   knight: { hp: 160, speed: 7.5, rate: .55, dmg: 34, pspeed: 0, pierce: 0, melee: true },
   mage: { hp: 90, speed: 8, rate: .42, dmg: 20, pspeed: 18, pierce: 3, melee: false }
 };
+const pickups = [];
 let user = null, hero = { name: 'Hero', cls: 'ranger', color: '#4aa8ff', hat: 'none', avatar_url: null };
 let state = 'menu', level = 1, score = 0, player, enemies = [], bullets = [], parts = [], waveLeft = 0, spawnT = 0, toSpawn = 0, boss = null, lastDash = 0, fireT = 0;
 const keys = {}, mouse = { x: 0, y: 0, down: false }, stick = { mx: 0, mz: 0, ax: 0, az: 0, aiming: false };
@@ -98,21 +118,27 @@ const MAXLEVEL = 10;
 function startLevel(l) {
   level = l; buildArena(l);
   for (const e of enemies) scene.remove(e.mesh); for (const b of bullets) scene.remove(b.mesh);
-  enemies = []; bullets = [];
+  enemies = []; bullets = []; for (const k of pickups) scene.remove(k.m); pickups.length = 0; combo = 0; rapidT = 0;
   if (!player) { const c = CLASSES[hero.cls]; player = { mesh: null, pos: new THREE.Vector3(), hp: c.hp, max: c.hp, c }; }
   scene.remove(player.mesh);
   const c = CLASSES[hero.cls]; player.c = c; player.max = c.hp; player.hp = c.hp; player.pos.set(0, 0, 0); player.vel = new THREE.Vector3();
   player.mesh = makeCharacter(hero); scene.add(player.mesh); player.aim = new THREE.Vector3(0, 0, 1);
   toSpawn = 8 + l * 4; waveLeft = toSpawn; spawnT = 1; boss = null;
   if (l % 5 === 0) { spawnBoss(); waveLeft++; }
-  banner(`Level ${l}${l % 5 === 0 ? ' – BOSS!' : ''}`);
+  banner(`Level ${l}${l % 5 === 0 ? ' – BOSS!' : ''}`); if (l % 5 === 0) sfx('boss');
   $('lvl').textContent = `Level ${l}/${MAXLEVEL}`; $('score').textContent = 'Score ' + score; state = 'play';
 }
 function spawnEnemy() {
-  const a = Math.random() * 6.28, d = ARENA - 2, tough = Math.random() < Math.min(.1 + level * .06, .5);
-  const m = makeCharacter({ color: tough ? 0x8a2be2 : 0xcc3333, skin: 0x88bb77, hat: tough ? 'horns' : 'none', cls: 'knight' });
-  if (tough) m.scale.setScalar(1.3);
-  const e = { mesh: m, pos: new THREE.Vector3(Math.cos(a) * d, 0, Math.sin(a) * d), hp: (tough ? 70 : 30) + level * 6, speed: (tough ? 3.2 : 4) + level * .22, dmg: tough ? 14 : 8, cd: 0, score: tough ? 30 : 10, r: .6 * (tough ? 1.3 : 1) };
+  const a = Math.random() * 6.28, d = ARENA - 2, roll = Math.random();
+  let kind = 'grunt'; if (level >= 2 && roll < .2) kind = 'runner'; else if (level >= 3 && roll < .38) kind = 'shooter'; else if (level >= 2 && roll < .5) kind = 'tank';
+  const K = {
+    grunt: { color: 0xcc3333, hat: 'none', sc: 1, hp: 30, sp: 4, dmg: 8, pts: 10 },
+    runner: { color: 0xffd23f, hat: 'cone', sc: .75, hp: 18, sp: 7.5, dmg: 6, pts: 15 },
+    shooter: { color: 0x2bd9c9, hat: 'none', sc: 1, hp: 28, sp: 3, dmg: 6, pts: 25 },
+    tank: { color: 0x8a2be2, hat: 'horns', sc: 1.4, hp: 85, sp: 2.8, dmg: 16, pts: 35 }
+  }[kind];
+  const m = makeCharacter({ color: K.color, skin: 0x88bb77, hat: K.hat, cls: kind === 'shooter' ? 'mage' : 'knight' }); m.scale.setScalar(K.sc);
+  const e = { mesh: m, kind, pos: new THREE.Vector3(Math.cos(a) * d, 0, Math.sin(a) * d), hp: K.hp + level * 6, speed: K.sp + level * .2, dmg: K.dmg, cd: 0, score: K.pts, r: .6 * K.sc, shootT: 1 + Math.random() };
   scene.add(m); enemies.push(e);
 }
 function spawnBoss() {
@@ -140,18 +166,26 @@ function playerAttack() {
     for (const e of enemies) if (e.pos.distanceTo(player.pos) < 3.2 + e.r) hurt(e, c.dmg);
   } else shoot(player.pos, player.aim, { speed: c.pspeed, dmg: c.dmg, color: hero.cls === 'mage' ? 0x66ffff : 0xffee88, pierce: c.pierce });
 }
+function dropPickup(pos) {
+  const r = Math.random(); if (r > .22) return;
+  const type = r < .13 ? 'heal' : 'rapid', col = type === 'heal' ? 0x44ff77 : 0xffaa22;
+  const m = new THREE.Mesh(new THREE.OctahedronGeometry(.45), mat(col, { emissive: col, emissiveIntensity: .8 }));
+  m.position.set(pos.x, 1, pos.z); scene.add(m); pickups.push({ m, type, t: 12 });
+}
+let rapidT = 0, combo = 0, comboT = 0;
 function hurt(e, d) {
+  sfx('hit'); shake = Math.max(shake, e.boss ? .15 : .05);
   e.hp -= d; fx(e.pos, e.boss ? 0xffaa00 : 0xff5555, 4);
   if (e.hp <= 0) {
-    scene.remove(e.mesh); enemies.splice(enemies.indexOf(e), 1); waveLeft--; score += e.score; fx(e.pos, 0xffcc33, 14);
-    $('score').textContent = 'Score ' + score; if (e.boss) boss = null;
+    scene.remove(e.mesh); enemies.splice(enemies.indexOf(e), 1); waveLeft--; sfx('kill'); dropPickup(e.pos); combo++; comboT = 2.5; score += e.score * (1 + Math.min(combo, 10) * .1) | 0; fx(e.pos, 0xffcc33, 14);
+    $('score').textContent = 'Score ' + score + (combo > 1 ? '  🔥x' + combo : ''); if (e.boss) boss = null;
     if (waveLeft <= 0) endLevel();
   }
 }
 function endLevel() {
   state = 'between';
   if (level >= MAXLEVEL) { banner('🏆 YOU WIN!'); return finish(true); }
-  banner('Level complete!'); player.hp = Math.min(player.max, player.hp + player.max * .4);
+  banner('Level complete!'); sfx('win'); player.hp = Math.min(player.max, player.hp + player.max * .4);
   setTimeout(() => startLevel(level + 1), 2200);
 }
 async function finish(win) {
@@ -178,18 +212,24 @@ function update(dt) {
   else { ray.setFromCamera(new THREE.Vector2(mouse.x, mouse.y), cam); if (ray.ray.intersectPlane(plane, tmp)) { p.aim.set(tmp.x - p.pos.x, 0, tmp.z - p.pos.z); if (p.aim.lengthSq() > .01) p.aim.normalize(); } }
   aimAt(p.mesh, p.aim.x, p.aim.z); p.mesh.position.copy(p.pos);
   p.mesh.userData.legs.forEach((l, i) => l.rotation.x = Math.sin(now * 14 + i * 3.14) * (ml ? .7 : 0));
-  fireT -= dt; if ((mouse.down || stick.aiming) && fireT <= 0) { fireT = p.c.rate; playerAttack(); }
+  fireT -= dt * (rapidT > 0 ? 2 : 1); rapidT -= dt; comboT -= dt; if (comboT <= 0) combo = 0; if ((mouse.down || stick.aiming) && fireT <= 0) { fireT = p.c.rate; playerAttack(); sfx('shoot'); }
   // spawning
   spawnT -= dt; if (toSpawn > 0 && spawnT <= 0) { spawnEnemy(); toSpawn--; spawnT = Math.max(.35, 1.4 - level * .1); }
   // enemies
   for (const e of enemies) {
     tmp.subVectors(p.pos, e.pos); tmp.y = 0; const d = tmp.length(); tmp.normalize();
-    if (!e.boss || d > 6) e.pos.addScaledVector(tmp, e.speed * dt);
+    if (e.kind === 'shooter') { if (d > 11) e.pos.addScaledVector(tmp, e.speed * dt); else if (d < 7) e.pos.addScaledVector(tmp, -e.speed * dt); e.shootT -= dt; if (e.shootT <= 0) { e.shootT = 2 - Math.min(level * .08, .8); shoot(e.pos, tmp, { speed: 13, dmg: e.dmg, color: 0x33ffee, size: .28, hostile: true }); } }
+    else if (!e.boss || d > 6) e.pos.addScaledVector(tmp, e.speed * dt);
     for (const o of enemies) if (o !== e) { const dx = e.pos.x - o.pos.x, dz = e.pos.z - o.pos.z, dd = Math.hypot(dx, dz), m = e.r + o.r; if (dd < m && dd > 0) { e.pos.x += dx / dd * (m - dd) * .5; e.pos.z += dz / dd * (m - dd) * .5; } }
     collide(e.pos, e.r); e.mesh.position.copy(e.pos); aimAt(e.mesh, tmp.x, tmp.z);
     e.mesh.userData.legs.forEach((l, i) => l.rotation.x = Math.sin(now * 10 + i * 3.14) * .6);
     e.cd -= dt; if (d < e.r + .8 && e.cd <= 0) { e.cd = .8; damagePlayer(e.dmg); }
     if (e.boss) { e.shootT -= dt; if (e.shootT <= 0) { e.shootT = 1.6; for (let i = -3; i <= 3; i++) { const a = Math.atan2(tmp.x, tmp.z) + i * .25; shoot(e.pos, new THREE.Vector3(Math.sin(a), 0, Math.cos(a)), { speed: 11, dmg: 10, color: 0xff3366, size: .35, hostile: true }); } } }
+  }
+  for (let i = pickups.length - 1; i >= 0; i--) {
+    const k = pickups[i]; k.t -= dt; k.m.rotation.y += dt * 3; k.m.position.y = 1 + Math.sin(now * 4) * .2;
+    if (Math.hypot(k.m.position.x - p.pos.x, k.m.position.z - p.pos.z) < 1.2) { sfx('pick'); if (k.type === 'heal') p.hp = Math.min(p.max, p.hp + p.max * .3); else rapidT = 8; banner(k.type === 'heal' ? '❤️ +Health' : '⚡ Rapid fire!'); fx(k.m.position, 0xffffff, 8); k.t = 0; }
+    if (k.t <= 0) { scene.remove(k.m); pickups.splice(i, 1); }
   }
   // bullets
   for (let i = bullets.length - 1; i >= 0; i--) {
@@ -206,14 +246,15 @@ function update(dt) {
 }
 function damagePlayer(d) {
   if (player.dash > 0 || state !== 'play') return;
-  player.hp -= d; fx(player.pos, 0xff3333, 5);
+  player.hp -= d; fx(player.pos, 0xff3333, 5); sfx('hurt'); shake = .3; document.body.animate([{boxShadow:'inset 0 0 120px #f00'},{boxShadow:'inset 0 0 0 #f00'}],300);
   if (player.hp <= 0) { fx(player.pos, 0xffffff, 20); finish(false); }
 }
 function loop() {
   const dt = Math.min(clock.getDelta(), .05); update(dt);
   const tgt = player && player.mesh ? player.pos : new THREE.Vector3();
   cam.position.lerp(tgt.clone().add(CAM_OFF), 1 - Math.pow(.001, dt)); cam.lookAt(cam.position.x - CAM_OFF.x, 0, cam.position.z - CAM_OFF.z + 1);
-  if (state === 'menu') { cam.position.set(0, 18, 14); cam.lookAt(0, 0, 0); }
+  if (shake > 0) { cam.position.x += (Math.random() - .5) * shake * 3; cam.position.z += (Math.random() - .5) * shake * 3; shake -= dt * 1.2; }
+  if (state === 'menu') { const t = performance.now() / 4000; cam.position.set(Math.sin(t) * 16, 9, Math.cos(t) * 16); cam.lookAt(0, 1.5, 0); if (menuHero) menuHero.rotation.y += dt; }
   renderer.render(scene, cam); requestAnimationFrame(loop);
 }
 
@@ -233,8 +274,12 @@ function setupStick(el, onMove, onEnd) {
 setupStick($('stickL'), (x, y) => { stick.mx = x; stick.mz = y; }, () => { stick.mx = stick.mz = 0; });
 setupStick($('stickR'), (x, y) => { if (Math.hypot(x, y) > .2) { stick.aiming = true; const a = new THREE.Vector3(x, 0, y); stick.ax = a.x; stick.az = a.z; } }, () => stick.aiming = false);
 
+// ---------- Menu showcase hero ----------
+let menuHero = null;
+function showMenuHero() { if (state !== 'menu') return; if (menuHero) scene.remove(menuHero); menuHero = makeCharacter(hero); menuHero.scale.setScalar(1.6); scene.add(menuHero); }
+buildArena(3); showMenuHero();
 // ---------- Menu / Supabase ----------
-function readHero() { hero = { ...hero, name: $('cname').value.trim() || 'Hero', cls: $('ccls').value, color: $('ccolor').value, hat: $('chat').value }; }
+function readHero() { setTimeout(showMenuHero, 0); hero = { ...hero, name: $('cname').value.trim() || 'Hero', cls: $('ccls').value, color: $('ccolor').value, hat: $('chat').value }; }
 function applyHero(c) { hero = { ...hero, ...c }; $('cname').value = c.name; $('ccls').value = c.cls; $('ccolor').value = c.color; $('chat').value = c.hat; }
 async function refreshBoard() {
   let rows; if (S.online) { try { rows = await S.topScores(); } catch { rows = []; } } else rows = JSON.parse(localStorage.getItem('ab_scores') || '[]');
@@ -260,9 +305,10 @@ $('save').onclick = async () => {
   if (user && S.online) { const { error } = await S.saveCharacter(user, hero); $('status').textContent = error ? error.message : 'Saved to cloud ✔'; } else $('status').textContent = 'Saved on this device ✔';
 };
 $('play').onclick = () => {
-  readHero(); $('menu').classList.add('hidden'); $('hud').classList.remove('hidden');
+  readHero(); if (menuHero) { scene.remove(menuHero); menuHero = null; } $('menu').classList.add('hidden'); $('hud').classList.remove('hidden');
   if ('ontouchstart' in window) { $('stickL').classList.remove('hidden'); $('stickR').classList.remove('hidden'); }
   score = 0; startLevel(1);
 };
 try { const h = JSON.parse(localStorage.getItem('ab_hero')); if (h) applyHero(h); } catch { }
-refreshBoard(); loop();
+for (const id of ['cname', 'ccls', 'ccolor', 'chat']) $(id).addEventListener('input', () => { readHero(); });
+showMenuHero(); refreshBoard(); loop();

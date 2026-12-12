@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Arena Brawlers</title>
+<title>Arena Brawlers</title><link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#101234;color:#fff;font-family:system-ui,sans-serif;user-select:none;touch-action:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#101234;color:#fff;font-family:'Lilita One',system-ui,sans-serif;user-select:none;touch-action:none}
 canvas#game{position:fixed;inset:0;width:100%;height:100%}
-.panel{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#2b2e6bcc,#0a0b24ee);z-index:5}
-.card{background:#1d2060;border:3px solid #ffcc33;border-radius:18px;padding:22px 28px;width:min(440px,92vw);max-height:92vh;overflow:auto}
-h1{margin:0 0 6px;font-size:2rem;color:#ffcc33;text-shadow:0 3px 0 #a56b00}
+.panel{position:fixed;inset:0;display:flex;align-items:center;justify-content:flex-start;padding-left:5vw;background:linear-gradient(90deg,#0a0b24ee 0%,#0a0b2499 45%,transparent 80%);z-index:5}
+.card{background:#1d2060d9;backdrop-filter:blur(8px);box-shadow:0 0 40px #ffcc3355;border:3px solid #ffcc33;border-radius:18px;padding:22px 28px;width:min(440px,92vw);max-height:92vh;overflow:auto}
+h1{margin:0 0 6px;font-size:2.6rem;animation:pulse 2s infinite alternate;color:#ffcc33;text-shadow:0 3px 0 #a56b00}
 label{display:block;margin:10px 0 4px;font-size:.85rem;opacity:.85}
 input,select{width:100%;padding:9px;border-radius:8px;border:0;font-size:1rem}
 button{background:#ffcc33;border:0;border-bottom:4px solid #b88a00;border-radius:10px;padding:10px 16px;font-weight:800;font-size:1rem;cursor:pointer;color:#222;margin:6px 4px 0 0}
@@ -24,6 +24,10 @@ button:active{transform:translateY(2px)}
 #stickL,#stickR{position:fixed;bottom:20px;width:130px;height:130px;border-radius:50%;background:#fff2;border:3px solid #fff5;z-index:4}
 #stickL{left:20px}#stickR{right:20px}
 #stickL i,#stickR i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#fffa}
+@keyframes pulse{to{transform:scale(1.04);text-shadow:0 3px 0 #a56b00,0 0 25px #ffcc33}}
+button{font-family:inherit;letter-spacing:.5px}#play{font-size:1.4rem;padding:12px 28px;background:linear-gradient(#ffdd55,#ff9900)}
+#msg{animation:pop .4s}@keyframes pop{from{transform:scale(.4);opacity:0}}
+@media(max-width:700px){.panel{justify-content:center;padding:0}}
 </style></head><body>
 <canvas id="game"></canvas>
 <div id="hud" class="hidden"><div><div id="hpbar"><div id="hp"></div></div><div id="lvl"></div></div><div id="score"></div></div>
@@ -32,7 +36,7 @@ button:active{transform:translateY(2px)}
 
 <div id="menu" class="panel"><div class="card">
  <h1>⚔️ Arena Brawlers</h1>
- <div style="opacity:.8">2.5D action arena · 10 levels · boss fights</div>
+ <div style="opacity:.8">2.5D action arena · 10 levels · 4 enemy types · bosses · power-ups</div>
  <div id="auth">
   <label>Account (cloud saves &amp; leaderboard)</label>
   <input id="email" type="email" placeholder="email"><input id="pw" type="password" placeholder="password" style="margin-top:6px">
